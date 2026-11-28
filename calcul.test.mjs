@@ -3,7 +3,8 @@
 // avec les réglages de Logan du 9 novembre 2026 et deux bobines PLA à 19,99 € et 25 € le kilo.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cost, floorPrice, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+import { addUp, cost, floorPrice, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+import { parseEuros } from './verdict.js'
 
 const reglages = {
   filamentCentsPerGram: (1.999 + 2.5) / 2,
@@ -81,4 +82,32 @@ test('réglages venus du gist : gardés seulement complets', () => {
   assert.equal(readCosts(undefined), null)
   assert.equal(readCosts({ ...reglages, packagingCents: '100' }), null)
   assert.equal(readCosts({ ...reglages, printerWatts: undefined }), null)
+})
+
+test('lignes fixes d’un produit (PrintOS 2.19) : ajoutées après l’emballage et comptées', () => {
+  const c = cost(42, 125, reglages, [{ label: 'Licence (payée à chaque vente)', cents: 150 }])
+  assert.deepEqual(
+    c.lines.map((l) => [l.label, l.cents]),
+    [
+      ['Filament', 94],
+      ['Électricité', 12],
+      ['Usure de la machine', 31],
+      ['Emballage', 100],
+      ['Licence (payée à chaque vente)', 150],
+    ],
+  )
+  assert.equal(c.totalCents, 387)
+})
+
+test('additions dans les cases (PrintOS 2.19)', () => {
+  assert.equal(addUp('120+35', parseGrams), 155)
+  assert.equal(addUp('120 + 35 g', parseGrams), 155)
+  assert.equal(addUp('2,8+1h30', parseDuration), 258)
+  assert.equal(addUp('12+3', parseEuros), 1500)
+  assert.equal(addUp('12,50 + 3', parseEuros), 1550)
+  assert.equal(addUp('42', parseGrams), 42)
+})
+
+test('additions en cours de frappe ou illisibles : rien', () => {
+  for (const text of ['120+', '+35', '12++3', '', ' ', 'abc+3']) assert.equal(addUp(text, parseGrams), null, text)
 })

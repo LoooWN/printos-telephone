@@ -4,13 +4,17 @@
 /** Même arrondi que PrintOS : le bruit du calcul à virgule (au-delà de six décimales) est retiré avant d'arrondir. */
 const roundCents = (cents) => Math.round(Number(cents.toFixed(6)))
 
-/** Filament (prix moyen du PLA), électricité, usure, emballage ; coût null si le prix du PLA est inconnu. */
-export function cost(grams, minutes, c) {
+/**
+ * Filament (prix moyen du PLA, ou celui d'un produit), électricité, usure, emballage, puis les lignes fixes d'un produit
+ * (PrintOS 2.19 : licence payée à chaque vente) ; coût null si le prix du filament est inconnu.
+ */
+export function cost(grams, minutes, c, extraLines = []) {
   const lines = [
     { label: 'Filament', cents: c.filamentCentsPerGram === null ? null : roundCents(grams * c.filamentCentsPerGram) },
     { label: 'Électricité', cents: roundCents((minutes * c.printerWatts * c.electricityCentsPerKwh) / 60000) },
     { label: 'Usure de la machine', cents: roundCents((minutes * c.wearCentsPerHour) / 60) },
     { label: 'Emballage', cents: c.packagingCents },
+    ...extraLines.map(({ label, cents }) => ({ label, cents })),
   ]
   const totalCents = lines.some((l) => l.cents === null) ? null : lines.reduce((sum, l) => sum + l.cents, 0)
   return { lines, totalCents }
@@ -54,6 +58,12 @@ export function parseGrams(text) {
   const m = /^(\d+(?:[.,]\d+)?) ?g?$/.exec(String(text).trim().toLowerCase())
   const grams = m ? Number(m[1].replace(',', '.')) : 0
   return grams > 0 ? grams : null
+}
+
+/** PrintOS 2.19 : « 120+35 » → la somme des termes, chacun lu par `parse` ; null si un terme est vide ou illisible. */
+export function addUp(text, parse) {
+  const values = String(text).split('+').map((term) => (term.trim() === '' ? null : parse(term)))
+  return values.includes(null) ? null : values.reduce((sum, v) => sum + v, 0)
 }
 
 const NUMBERS = ['electricityCentsPerKwh', 'printerWatts', 'wearCentsPerHour', 'packagingCents', 'targetMarginPercent', 'floorMinProfitCents', 'floorMinMarginPercent']
