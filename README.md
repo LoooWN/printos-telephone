@@ -2,7 +2,8 @@
 
 Calculateur de négociation de PrintOS, à ajouter à l'écran d'accueil du téléphone.
 
-La page ne contient **aucune donnée**. Elle lit la liste des prix (nom, prix affiché, prix plancher ; depuis PrintOS 2.16, aussi les réglages de coût) dans le gist
+La page ne contient **aucune donnée**. Elle lit la liste des prix (nom, prix affiché, prix plancher ; depuis PrintOS 2.16, aussi les réglages de coût ;
+depuis PrintOS 2.19, la fiche de chaque produit « Prêt » ou « Brouillon » avec son coût, et le stock par couleur) dans le gist
 secret que PrintOS met à jour, dont l'adresse suit le `#` du lien donné par PrintOS (Réglages → Téléphone), et garde
 la dernière liste reçue sur le téléphone.
 
@@ -11,4 +12,10 @@ la dernière liste reçue sur le téléphone.
   arrondi à l'euro supérieur, jamais sous le plancher ni au-dessus du prix).
 - `calcul.js` : le calculateur libre (PrintOS 2.16) — poids et durée tapés à la main → coût, prix conseillé, plancher,
   bénéfice et marge, avec le même calcul que `src/core/pricing.ts` de PrintOS et les réglages de coût envoyés dans le gist.
+  Depuis PrintOS 2.19 : lignes fixes d'un produit (licence payée à chaque vente) pour « Calculer à partir de ce produit »,
+  et `addUp` pour les additions dans les cases (`120+35`).
+
+Écrans (PrintOS 2.19) : fiche d'un produit (prix, plancher, réponse à une offre et ce qu'elle rapporte, coût ligne par
+ligne, poids, durée, dimensions, calcul à partir du produit), Stock (couleurs disponibles, grammes, bobines, « bas »).
+Une liste d'un PrintOS plus ancien s'affiche encore (prix et plancher seulement).
 - Vérifier : `node --test` (les chiffres attendus du calculateur viennent de PrintOS).

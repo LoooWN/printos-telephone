@@ -175,12 +175,105 @@
         margin: 16px 0 0;
         column-gap: 0;
       }
+      #cout {
+        column-gap: 0;
+        margin-bottom: 12px;
+      }
       #calcul-alerte {
         margin: 12px 0 0;
       }
-      #resultat .total {
+      dl .total {
         padding-top: 6px;
         border-top: 1px solid var(--border);
+      }
+      section + section {
+        margin-top: 12px;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 0 0 8px;
+      }
+      .detail {
+        display: block;
+        font-size: 0.8rem;
+      }
+      .badge {
+        margin-left: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--warn-soft);
+        color: var(--warn);
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .somme {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .gain {
+        margin: 8px 0 0;
+        font-weight: 600;
+      }
+      .gain:empty {
+        display: none;
+      }
+      .gain.perte,
+      .bas {
+        color: var(--warn);
+      }
+      .saisie {
+        display: flex;
+        gap: 8px;
+      }
+      .saisie input {
+        flex: 1;
+        min-width: 0;
+      }
+      .plus {
+        flex: none;
+        width: 48px;
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--accent);
+        font: inherit;
+        font-size: 1.3rem;
+        font-weight: 700;
+      }
+      .couleur {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+      .pastille {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .couleur .nom {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .couleur .qte {
+        font-weight: 600;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .couleur small {
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
       }
       [hidden] {
         display: none !important;
@@ -194,6 +287,7 @@
 
       <div id="liste" hidden>
         <button id="ouvrir-calcul" class="action" type="button">Calculer un prix (poids et durée)</button>
+        <button id="ouvrir-stock" class="action" type="button">Stock</button>
         <input id="recherche" type="search" placeholder="Chercher un produit" aria-label="Chercher un produit" autocomplete="off" />
         <ul id="produits" aria-label="Produits"></ul>
       </div>
@@ -209,9 +303,23 @@
             <dd id="plancher"></dd>
           </dl>
           <p id="alerte" class="alerte" hidden>Ton prix affiché est sous ton plancher : pense à le remonter dans PrintOS.</p>
-          <label for="offre">Offre reçue (€)</label>
-          <input id="offre" inputmode="decimal" autocomplete="off" />
-          <p id="verdict" class="verdict" aria-live="polite"></p>
+          <div id="offre-bloc">
+            <label for="offre">Offre reçue (€)</label>
+            <div class="saisie">
+              <input id="offre" inputmode="decimal" autocomplete="off" />
+              <button class="plus" type="button" data-for="offre" aria-label="Additionner">+</button>
+            </div>
+            <p id="offre-somme" class="somme" hidden></p>
+            <p id="verdict" class="verdict" aria-live="polite"></p>
+            <p id="gain" class="gain" aria-live="polite"></p>
+          </div>
+        </section>
+        <section id="cout-bloc" aria-labelledby="titre-cout">
+          <h3 id="titre-cout">Coût d'un exemplaire</h3>
+          <dl id="cout"></dl>
+          <p id="cout-manque" class="alerte" hidden></p>
+          <p id="faits" class="muted"></p>
+          <button id="calcul-produit" class="action" type="button">Calculer à partir de ce produit</button>
         </section>
       </div>
 
@@ -219,37 +327,61 @@
         <button id="retour-calcul" class="back" type="button">← Tous les produits</button>
         <section aria-labelledby="titre-calcul">
           <h2 id="titre-calcul">Calculer un prix</h2>
-          <p class="muted">Pour une version qui n'est pas dans la liste : plus petite, sans couvercle, un élément seul…</p>
+          <p id="calcul-aide" class="muted">Pour une version qui n'est pas dans la liste : plus petite, sans couvercle, un élément seul…</p>
           <p id="calcul-inactif" class="alerte" hidden>
             Calculateur pas encore activé : dans PrintOS, Réglages → Téléphone → « Relier le téléphone », puis rouvre la page.
           </p>
           <div id="calcul-champs">
             <div class="champ">
               <label for="poids">Poids (g)</label>
-              <input id="poids" inputmode="decimal" autocomplete="off" />
+              <div class="saisie">
+                <input id="poids" inputmode="decimal" autocomplete="off" />
+                <button class="plus" type="button" data-for="poids" aria-label="Additionner">+</button>
+              </div>
+              <p id="poids-somme" class="somme" hidden></p>
             </div>
             <div class="champ">
               <label for="duree">Durée</label>
-              <input id="duree" inputmode="decimal" autocomplete="off" aria-describedby="duree-aide" />
-              <p id="duree-aide" class="muted">2,8 comme sur MakerWorld, ou 2&nbsp;h&nbsp;48</p>
+              <div class="saisie">
+                <input id="duree" inputmode="decimal" autocomplete="off" aria-describedby="duree-aide" />
+                <button class="plus" type="button" data-for="duree" aria-label="Additionner">+</button>
+              </div>
+              <p id="duree-somme" class="somme" hidden></p>
+              <p id="duree-aide" class="muted">2,8 comme sur MakerWorld, ou 2&nbsp;h&nbsp;48 ; après des heures et minutes, «&nbsp;+&nbsp;45&nbsp;» ajoute 45&nbsp;min</p>
             </div>
             <div class="champ">
               <label for="prix-envisage">Prix envisagé (€, facultatif)</label>
-              <input id="prix-envisage" inputmode="decimal" autocomplete="off" />
+              <div class="saisie">
+                <input id="prix-envisage" inputmode="decimal" autocomplete="off" />
+                <button class="plus" type="button" data-for="prix-envisage" aria-label="Additionner">+</button>
+              </div>
+              <p id="prix-envisage-somme" class="somme" hidden></p>
             </div>
             <dl id="resultat" aria-live="polite" hidden></dl>
             <p id="calcul-alerte" class="alerte" hidden></p>
           </div>
         </section>
       </div>
+
+      <div id="stock" hidden>
+        <button id="retour-stock" class="back" type="button">← Tous les produits</button>
+        <section aria-labelledby="titre-stock">
+          <h2 id="titre-stock">Stock</h2>
+          <p id="stock-resume" class="muted"></p>
+          <p id="stock-absent" class="alerte" hidden>Stock pas encore envoyé : mets PrintOS à jour (2.19), puis dans Réglages → Téléphone, clique « Relier le téléphone » et rouvre la page.</p>
+          <ul id="couleurs" aria-label="Couleurs"></ul>
+        </section>
+      </div>
     </main>
 
     <script type="module">
       import { parseEuros, verdict } from './verdict.js'
-      import { cost, floorPrice, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+      import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseGrams, readCosts, suggestedPrice } from './calcul.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
+      const gramsText = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
+      const kgText = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
       const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr-FR')
       const store = {
         get: (key) => {
@@ -268,28 +400,110 @@
         },
       }
 
-      /** Une liste venue du gist, gardée seulement si elle a la forme attendue. */
+      const isInt = Number.isInteger
+      const intOrNull = (v) => v === null || isInt(v)
+      const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+      const isText = (v) => typeof v === 'string'
+
+      /** Une liste venue du gist, gardée seulement si elle a la forme attendue ; celle d'un PrintOS 2.18 (nom, prix, plancher) aussi. */
       function readList(text) {
         const list = JSON.parse(text)
+        const color = (c) => c && isText(c.name) && isText(c.hex) && isText(c.material) && isNum(c.availableGrams) && isInt(c.spoolCount) && typeof c.low === 'boolean'
         const ok =
           list &&
-          typeof list.updatedAt === 'string' &&
+          isText(list.updatedAt) &&
           Array.isArray(list.products) &&
-          list.products.every((p) => typeof p.name === 'string' && Number.isInteger(p.priceCents) && Number.isInteger(p.floorCents))
+          list.products.every((p) => p && isText(p.name) && intOrNull(p.priceCents) && intOrNull(p.floorCents)) &&
+          (list.stock === undefined || (Array.isArray(list.stock) && list.stock.every(color)))
         if (!ok) throw new Error('liste illisible')
         return list
       }
+
+      /** Coût d'un produit (PrintOS 2.19) ; null s'il est absent (PrintOS plus ancien) ou abîmé. */
+      function readCost(c) {
+        const line = (l) => l && isText(l.label) && isNum(l.cents) && (l.detail === undefined || isText(l.detail))
+        const ok = c && Array.isArray(c.lines) && c.lines.every(line) && isNum(c.totalCents) && Array.isArray(c.missing) && c.missing.every(isText)
+        return ok ? c : null
+      }
+
+      /** De quoi « Calculer à partir de ce produit » (PrintOS 2.19) ; null sinon. */
+      function readCalc(c) {
+        const ok = c && isNum(c.filamentCentsPerGram) && c.filamentCentsPerGram >= 0 && Array.isArray(c.extraLines) && c.extraLines.every((l) => l && isText(l.label) && isNum(l.cents))
+        return ok ? c : null
+      }
+
+      /** Un produit de la liste ; sans les champs de la 2.19, seulement nom, prix et plancher. */
+      const readProduct = (p) => ({
+        name: p.name,
+        draft: p.status === 'brouillon',
+        priceCents: p.priceCents,
+        floorCents: p.floorCents,
+        grams: isNum(p.grams) && p.grams > 0 ? p.grams : null,
+        minutes: isInt(p.minutes) && p.minutes > 0 ? p.minutes : null,
+        dimensions: isText(p.dimensions) ? p.dimensions.trim() : '',
+        cost: readCost(p.cost),
+        calc: readCalc(p.calc),
+      })
 
       let products = []
       let current = null
       /** Réglages de coût envoyés par PrintOS 2.16 ; null avant, et le calculateur dit comment l'activer. */
       let costs = null
+      /** Stock par couleur envoyé par PrintOS 2.19 ; null avant. */
+      let stock = null
+      /** Produit dont le calculateur est parti, ou null (calcul libre). */
+      let calcProduct = null
+
+      const money = (cents) => euros.format(cents / 100)
+      const duration = (minutes) => {
+        const h = Math.floor(minutes / 60)
+        const m = minutes % 60
+        return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
+      }
+      const grams = (g) => `${gramsText.format(g)} g`
+
+      function badge(text) {
+        const span = document.createElement('span')
+        span.className = 'badge'
+        span.textContent = text
+        return span
+      }
+
+      /** Lignes « libellé / montant » d'un dl ; `total` souligne la ligne, `detail` s'écrit en petit sous le libellé. */
+      function fill(dl, rows) {
+        dl.replaceChildren(
+          ...rows.flatMap(({ label, value, total, detail }) => {
+            const dt = document.createElement('dt')
+            const dd = document.createElement('dd')
+            dt.textContent = label
+            if (detail) {
+              const small = document.createElement('small')
+              small.className = 'detail'
+              small.textContent = detail
+              dt.append(small)
+            }
+            dd.textContent = value
+            if (total) dt.className = dd.className = 'total'
+            return [dt, dd]
+          }),
+        )
+      }
+
+      /** Sous une case qui contient un « + » : le total lu. */
+      function showSum(id, value, format) {
+        const out = $(`${id}-somme`)
+        const shown = value !== null && $(id).value.includes('+')
+        out.hidden = !shown
+        out.textContent = shown ? `= ${format(value)}` : ''
+      }
+
+      function showOnly(id) {
+        for (const view of ['liste', 'detail', 'calcul', 'stock']) $(view).hidden = view !== id
+      }
 
       function showList() {
         current = null
-        $('detail').hidden = true
-        $('calcul').hidden = true
-        $('liste').hidden = false
+        showOnly('liste')
         const query = fold($('recherche').value.trim())
         const shown = products.filter((p) => fold(p.name).includes(query))
         $('produits').replaceChildren(
@@ -298,8 +512,9 @@
             button.type = 'button'
             const name = document.createElement('span')
             name.textContent = p.name
+            if (p.draft) name.append(badge('Brouillon'))
             const price = document.createElement('span')
-            price.textContent = euros.format(p.priceCents / 100)
+            price.textContent = p.priceCents === null ? '—' : money(p.priceCents)
             button.append(name, price)
             button.addEventListener('click', () => showProduct(p))
             const li = document.createElement('li')
@@ -311,43 +526,83 @@
 
       function showProduct(p) {
         current = p
-        $('liste').hidden = true
-        $('detail').hidden = false
+        showOnly('detail')
         $('nom').textContent = p.name
-        $('prix').textContent = euros.format(p.priceCents / 100)
-        $('plancher').textContent = euros.format(p.floorCents / 100)
-        $('alerte').hidden = p.floorCents <= p.priceCents
+        if (p.draft) $('nom').append(badge('Brouillon'))
+        const priced = p.priceCents !== null && p.floorCents !== null
+        $('prix').textContent = p.priceCents === null ? 'pas encore de prix' : money(p.priceCents)
+        $('plancher').textContent = p.floorCents === null ? '—' : money(p.floorCents)
+        $('alerte').hidden = !priced || p.floorCents <= p.priceCents
+        $('offre-bloc').hidden = !priced
         $('offre').value = ''
         showVerdict()
-        $('offre').focus()
+        showCost(p)
+        if (priced) $('offre').focus()
+      }
+
+      /** Coût d'un exemplaire tel que PrintOS le calcule, poids, durée, dimensions, et le calcul à partir du produit. */
+      function showCost(p) {
+        const c = p.cost
+        const facts = [p.grams === null ? null : grams(p.grams), p.minutes === null ? null : duration(p.minutes), p.dimensions || null].filter(Boolean)
+        $('cout-bloc').hidden = !c && facts.length === 0
+        $('titre-cout').hidden = $('cout').hidden = !c
+        if (c) {
+          const rows = c.lines.map((l) => ({ label: l.label, value: money(l.cents), detail: l.detail }))
+          if (c.missing.length === 0) rows.push({ label: 'Coût', value: money(c.totalCents), total: true })
+          fill($('cout'), rows)
+        }
+        $('cout-manque').hidden = !c || c.missing.length === 0
+        $('cout-manque').textContent = c && c.missing.length > 0 ? `Coût incomplet : manque ${c.missing.join(', ')}.` : ''
+        $('faits').hidden = facts.length === 0
+        $('faits').textContent = facts.join(' · ')
+        $('calcul-produit').hidden = !(p.calc && costs && p.grams !== null && p.minutes !== null)
       }
 
       function showVerdict() {
         const out = $('verdict')
-        const offer = parseEuros($('offre').value)
+        const gain = $('gain')
+        const offer = addUp($('offre').value, parseEuros)
+        showSum('offre', offer, money)
         out.className = 'verdict'
-        if (!current || offer === null) return (out.textContent = '')
+        gain.className = 'gain'
+        gain.textContent = ''
+        if (!current || offer === null || current.priceCents === null || current.floorCents === null) return (out.textContent = '')
         const v = verdict(offer, current.priceCents, current.floorCents)
         out.classList.add(v.kind)
         out.textContent =
           v.kind === 'accepte'
             ? 'Accepte'
             : v.kind === 'tenir'
-              ? `Reste à ${euros.format(v.priceCents / 100)} : ton prix affiché est déjà sous ton plancher`
-              : `Contre-propose ${euros.format(v.counterCents / 100)} — sous ton plancher`
+              ? `Reste à ${money(v.priceCents)} : ton prix affiché est déjà sous ton plancher`
+              : `Contre-propose ${money(v.counterCents)} — sous ton plancher`
+        const c = current.cost
+        if (!c || c.missing.length > 0) return
+        // Ce que Logan gagnerait en acceptant l'offre, même sous le plancher : c'est elle qu'il évalue.
+        const { profitCents, percent } = margin(offer, c.totalCents)
+        if (profitCents < 0) {
+          gain.classList.add('perte')
+          gain.textContent = `En acceptant ${money(offer)} : tu perds ${money(-profitCents)}.`
+        } else {
+          gain.textContent = `En acceptant ${money(offer)} : tu gagnes ${money(profitCents)}${percent === null ? '' : ` (marge ${percent} %)`}.`
+        }
       }
 
-      const money = (cents) => euros.format(cents / 100)
-      const duration = (minutes) => {
-        const h = Math.floor(minutes / 60)
-        const m = minutes % 60
-        return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
-      }
-
-      function showCalc() {
-        $('liste').hidden = true
-        $('detail').hidden = true
-        $('calcul').hidden = false
+      /** Calcul libre (`product` null) ou à partir d'un produit : son poids et sa durée remplis, son prix du filament gardé. */
+      function showCalc(product = null) {
+        if (product !== calcProduct) {
+          for (const id of ['poids', 'duree', 'prix-envisage']) $(id).value = ''
+          if (product) {
+            $('poids').value = gramsField(product.grams)
+            $('duree').value = duration(product.minutes)
+          }
+        }
+        calcProduct = product
+        showOnly('calcul')
+        $('titre-calcul').textContent = product ? `Calculer à partir de ${product.name}` : 'Calculer un prix'
+        $('calcul-aide').textContent = product
+          ? 'Change le poids ou la durée : le filament reste au prix de ce produit.'
+          : "Pour une version qui n'est pas dans la liste : plus petite, sans couvercle, un élément seul…"
+        $('retour-calcul').textContent = product ? `← ${product.name}` : '← Tous les produits'
         $('calcul-inactif').hidden = costs !== null
         $('calcul-champs').hidden = costs === null
         showCalcResult()
@@ -358,22 +613,31 @@
       function showCalcResult() {
         const out = $('resultat')
         const alert = $('calcul-alerte')
-        const grams = parseGrams($('poids').value)
-        const minutes = parseDuration($('duree').value)
+        const g = addUp($('poids').value, parseGrams)
+        const minutes = addDurations($('duree').value)
+        const price = addUp($('prix-envisage').value, parseEuros)
+        showSum('poids', g, grams)
+        showSum('duree', minutes, duration)
+        showSum('prix-envisage', price, money)
         out.hidden = alert.hidden = true
-        if (!costs || grams === null || minutes === null) return
-        const c = cost(grams, minutes, costs)
-        const rows = [['Durée', duration(minutes)], ...c.lines.map((l) => [l.label, l.cents === null ? 'inconnu' : money(l.cents)])]
+        if (!costs || g === null || minutes === null) return
+        const c = calcProduct
+          ? cost(g, minutes, { ...costs, filamentCentsPerGram: calcProduct.calc.filamentCentsPerGram }, calcProduct.calc.extraLines)
+          : cost(g, minutes, costs)
+        const rows = [{ label: 'Durée', value: duration(minutes) }, ...c.lines.map((l) => ({ label: l.label, value: l.cents === null ? 'inconnu' : money(l.cents) }))]
         if (c.totalCents === null) {
           alert.textContent = 'Prix du filament inconnu : ajoute une bobine PLA dans PrintOS.'
           alert.hidden = false
         } else {
           const floor = floorPrice(c.totalCents, costs)
-          rows.push(['Coût', money(c.totalCents), true], ['Prix conseillé', money(suggestedPrice(c.totalCents, costs))], ['Prix plancher', money(floor)])
-          const price = parseEuros($('prix-envisage').value)
+          rows.push(
+            { label: 'Coût', value: money(c.totalCents), total: true },
+            { label: 'Prix conseillé', value: money(suggestedPrice(c.totalCents, costs)) },
+            { label: 'Prix plancher', value: money(floor) },
+          )
           if (price !== null) {
             const { profitCents, percent } = margin(price, c.totalCents)
-            rows.push(['Bénéfice', money(profitCents), true], ['Marge', percent === null ? '—' : `${percent} %`])
+            rows.push({ label: 'Bénéfice', value: money(profitCents), total: true }, { label: 'Marge', value: percent === null ? '—' : `${percent} %` })
             if (price < floor) {
               alert.textContent =
                 profitCents < 0 ? `Sous ton coût : tu perds ${money(-profitCents)}.` : `Sous ton plancher (${money(floor)}).`
@@ -381,22 +645,52 @@
             }
           }
         }
-        out.replaceChildren(
-          ...rows.flatMap(([label, value, total]) => {
-            const dt = document.createElement('dt')
-            const dd = document.createElement('dd')
-            dt.textContent = label
-            dd.textContent = value
-            if (total) dt.className = dd.className = 'total'
-            return [dt, dd]
+        fill(out, rows)
+        out.hidden = false
+      }
+
+      /** Couleurs du stock (PrintOS 2.19), déjà triées par PrintOS de la plus fournie à la moins fournie. */
+      function showStock() {
+        showOnly('stock')
+        $('stock-absent').hidden = stock !== null
+        $('stock-resume').hidden = stock === null
+        const colors = stock ?? []
+        const kg = colors.reduce((sum, c) => sum + Math.max(0, c.availableGrams), 0) / 1000
+        $('stock-resume').textContent =
+          colors.length === 0 ? 'Aucune bobine en stock.' : `${colors.length} couleur${colors.length > 1 ? 's' : ''}, ${kgText.format(kg)} kg disponibles`
+        $('couleurs').replaceChildren(
+          ...colors.map((c) => {
+            const dot = document.createElement('span')
+            dot.className = 'pastille'
+            dot.setAttribute('aria-hidden', 'true')
+            if (/^#[0-9a-f]{6}$/i.test(c.hex)) dot.style.background = c.hex
+            const name = document.createElement('span')
+            name.className = 'nom'
+            name.textContent = `${c.name} (${c.material})`
+            const qty = document.createElement('span')
+            qty.className = 'qte'
+            qty.textContent = grams(c.availableGrams)
+            const small = document.createElement('small')
+            small.textContent = `${c.spoolCount} bobine${c.spoolCount > 1 ? 's' : ''}`
+            if (c.low) {
+              const low = document.createElement('span')
+              low.className = 'bas'
+              low.textContent = ' · ⚠ bas'
+              small.append(low)
+            }
+            qty.append(small)
+            const li = document.createElement('li')
+            li.className = 'couleur'
+            li.append(dot, name, qty)
+            return li
           }),
         )
-        out.hidden = false
       }
 
       function useList(list, note) {
         costs = readCosts(list.costs)
-        products = [...list.products].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        stock = list.stock ?? null
+        products = list.products.map(readProduct).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
         const date = new Date(list.updatedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
         $('etat').textContent = note
           ? `Liste du ${date} : ${note}`
@@ -431,11 +725,24 @@
         }
       }
 
+      // Le clavier des chiffres du téléphone n'a pas de « + » : un bouton l'ajoute, sans fermer le clavier.
+      for (const button of document.querySelectorAll('.plus')) {
+        const input = $(button.dataset.for)
+        button.addEventListener('pointerdown', (e) => e.preventDefault())
+        button.addEventListener('click', () => {
+          input.value = `${input.value.trim()}+`
+          input.focus()
+          input.dispatchEvent(new Event('input'))
+        })
+      }
       $('recherche').addEventListener('input', showList)
       $('offre').addEventListener('input', showVerdict)
       $('retour').addEventListener('click', showList)
-      $('ouvrir-calcul').addEventListener('click', showCalc)
-      $('retour-calcul').addEventListener('click', showList)
+      $('ouvrir-calcul').addEventListener('click', () => showCalc())
+      $('ouvrir-stock').addEventListener('click', showStock)
+      $('calcul-produit').addEventListener('click', () => showCalc(current))
+      $('retour-calcul').addEventListener('click', () => (calcProduct ? showProduct(calcProduct) : showList()))
+      $('retour-stock').addEventListener('click', showList)
       for (const id of ['poids', 'duree', 'prix-envisage']) $(id).addEventListener('input', showCalcResult)
       start()
     </script>
