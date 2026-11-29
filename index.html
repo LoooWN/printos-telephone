@@ -368,7 +368,7 @@
         <section aria-labelledby="titre-stock">
           <h2 id="titre-stock">Stock</h2>
           <p id="stock-resume" class="muted"></p>
-          <p id="stock-absent" class="alerte" hidden>Stock pas encore envoyé : mets PrintOS à jour (2.19), puis rouvre la page.</p>
+          <p id="stock-absent" class="alerte" hidden>Stock pas encore envoyé : mets PrintOS à jour (2.19), puis dans Réglages → Téléphone, clique « Relier le téléphone » et rouvre la page.</p>
           <ul id="couleurs" aria-label="Couleurs"></ul>
         </section>
       </div>
@@ -376,7 +376,7 @@
 
     <script type="module">
       import { parseEuros, verdict } from './verdict.js'
-      import { addUp, cost, floorPrice, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+      import { addUp, cost, floorPrice, gramsField, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -592,7 +592,7 @@
         if (product !== calcProduct) {
           for (const id of ['poids', 'duree', 'prix-envisage']) $(id).value = ''
           if (product) {
-            $('poids').value = String(product.grams).replace('.', ',')
+            $('poids').value = gramsField(product.grams)
             $('duree').value = duration(product.minutes)
           }
         }

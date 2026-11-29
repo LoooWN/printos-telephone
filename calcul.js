@@ -66,6 +66,11 @@ export function addUp(text, parse) {
   return values.includes(null) ? null : values.reduce((sum, v) => sum + v, 0)
 }
 
+/** Poids d'un produit remis dans la case (« 42,5 ») ; la somme des parties d'un multicolore perd son bruit de calcul. */
+export function gramsField(grams) {
+  return String(Number(grams.toFixed(6))).replace('.', ',')
+}
+
 const NUMBERS = ['electricityCentsPerKwh', 'printerWatts', 'wearCentsPerHour', 'packagingCents', 'targetMarginPercent', 'floorMinProfitCents', 'floorMinMarginPercent']
 
 /** Réglages venus du gist, gardés seulement complets ; null avant PrintOS 2.16 ou s'ils sont abîmés. Un PLA à 0 € (bobine offerte) compte, comme dans PrintOS. */

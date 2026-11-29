@@ -3,7 +3,7 @@
 // avec les réglages de Logan du 9 novembre 2026 et deux bobines PLA à 19,99 € et 25 € le kilo.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addUp, cost, floorPrice, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+import { addUp, cost, floorPrice, gramsField, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
 import { parseEuros } from './verdict.js'
 
 const reglages = {
@@ -110,4 +110,10 @@ test('additions dans les cases (PrintOS 2.19)', () => {
 
 test('additions en cours de frappe ou illisibles : rien', () => {
   for (const text of ['120+', '+35', '12++3', '', ' ', 'abc+3']) assert.equal(addUp(text, parseGrams), null, text)
+})
+
+test('poids d’un produit remis dans la case : sans bruit de calcul (multicolore à parties décimales)', () => {
+  assert.equal(gramsField(30.1 + 17.2 + 0.3), '47,6')
+  assert.equal(gramsField(42), '42')
+  assert.equal(gramsField(42.25), '42,25')
 })
