@@ -347,7 +347,7 @@
                 <button class="plus" type="button" data-for="duree" aria-label="Additionner">+</button>
               </div>
               <p id="duree-somme" class="somme" hidden></p>
-              <p id="duree-aide" class="muted">2,8 comme sur MakerWorld, ou 2&nbsp;h&nbsp;48 ; « + » pour additionner</p>
+              <p id="duree-aide" class="muted">2,8 comme sur MakerWorld, ou 2&nbsp;h&nbsp;48 ; après des heures et minutes, «&nbsp;+&nbsp;45&nbsp;» ajoute 45&nbsp;min</p>
             </div>
             <div class="champ">
               <label for="prix-envisage">Prix envisagé (€, facultatif)</label>
@@ -376,7 +376,7 @@
 
     <script type="module">
       import { parseEuros, verdict } from './verdict.js'
-      import { addUp, cost, floorPrice, gramsField, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+      import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseGrams, readCosts, suggestedPrice } from './calcul.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -614,7 +614,7 @@
         const out = $('resultat')
         const alert = $('calcul-alerte')
         const g = addUp($('poids').value, parseGrams)
-        const minutes = addUp($('duree').value, parseDuration)
+        const minutes = addDurations($('duree').value)
         const price = addUp($('prix-envisage').value, parseEuros)
         showSum('poids', g, grams)
         showSum('duree', minutes, duration)

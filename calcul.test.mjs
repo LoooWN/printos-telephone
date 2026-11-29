@@ -3,7 +3,7 @@
 // avec les réglages de Logan du 9 novembre 2026 et deux bobines PLA à 19,99 € et 25 € le kilo.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addUp, cost, floorPrice, gramsField, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseDuration, parseGrams, readCosts, suggestedPrice } from './calcul.js'
 import { parseEuros } from './verdict.js'
 
 const reglages = {
@@ -116,4 +116,24 @@ test('poids d’un produit remis dans la case : sans bruit de calcul (multicolor
   assert.equal(gramsField(30.1 + 17.2 + 0.3), '47,6')
   assert.equal(gramsField(42), '42')
   assert.equal(gramsField(42.25), '42,25')
+})
+
+test('durées additionnées : après des heures et minutes, un nombre entier seul compte en minutes', () => {
+  assert.equal(addDurations('2 h 05+45'), 170)
+  assert.equal(addDurations('2h05 + 45 + 10'), 180)
+  assert.equal(addDurations('45 min+30'), 75)
+  assert.equal(addDurations('2:48+12'), 180)
+  assert.equal(addDurations('2 h+30'), 150)
+})
+
+test('durées additionnées : un nombre à virgule ou après un nombre de MakerWorld reste en heures', () => {
+  assert.equal(addDurations('2,8+1,5'), 258)
+  assert.equal(addDurations('2,8+1'), 228)
+  assert.equal(addDurations('2 h 05 + 1,5'), 215)
+  assert.equal(addDurations('2,8+1h30'), 258)
+  assert.equal(addDurations('2'), 120)
+})
+
+test('durées additionnées en cours de frappe : rien', () => {
+  for (const text of ['2 h 05+', '+45', '', '2h05++45', '2 h 05 + 0']) assert.equal(addDurations(text), null, text)
 })

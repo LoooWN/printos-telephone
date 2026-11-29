@@ -66,6 +66,25 @@ export function addUp(text, parse) {
   return values.includes(null) ? null : values.reduce((sum, v) => sum + v, 0)
 }
 
+/**
+ * PrintOS 2.19 : durées additionnées (« 2 h 05 + 45 »). Après une durée écrite en heures et minutes, un nombre entier seul
+ * compte en minutes (le clavier des chiffres ne tape pas « min ») ; un nombre à virgule, ou après un nombre de
+ * MakerWorld, reste en heures. Null si un terme est vide ou illisible.
+ */
+export function addDurations(text) {
+  let afterClock = false
+  let total = 0
+  for (const raw of String(text).split('+')) {
+    const term = raw.trim()
+    const whole = /^\d+$/.test(term)
+    const minutes = term === '' ? null : parseDuration(whole && afterClock ? `${term} min` : term)
+    if (minutes === null) return null
+    total += minutes
+    if (!whole) afterClock = /[hm:]/i.test(term)
+  }
+  return total
+}
+
 /** Poids d'un produit remis dans la case (« 42,5 ») ; la somme des parties d'un multicolore perd son bruit de calcul. */
 export function gramsField(grams) {
   return String(Number(grams.toFixed(6))).replace('.', ',')
