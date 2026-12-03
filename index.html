@@ -91,6 +91,24 @@
         color: var(--muted);
         white-space: nowrap;
       }
+      /* PrintOS 2.20 : vignette du produit, pour le reconnaître. */
+      li button img {
+        width: 40px;
+        height: 40px;
+        margin: -8px 0;
+        object-fit: cover;
+        border-radius: 6px;
+        flex: none;
+      }
+      li button .nom-produit {
+        flex: 1;
+      }
+      #photo {
+        display: block;
+        width: 120px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+      }
       section {
         padding: 16px;
         border: 1px solid var(--border);
@@ -295,6 +313,7 @@
       <div id="detail" hidden>
         <button id="retour" class="back" type="button">← Tous les produits</button>
         <section aria-labelledby="nom">
+          <img id="photo" alt="" hidden />
           <h2 id="nom"></h2>
           <dl>
             <dt>Prix affiché</dt>
@@ -377,6 +396,7 @@
     <script type="module">
       import { parseEuros, verdict } from './verdict.js'
       import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseGrams, readCosts, suggestedPrice } from './calcul.js'
+      import { photoName, readPhotos } from './photos.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -443,6 +463,7 @@
         dimensions: isText(p.dimensions) ? p.dimensions.trim() : '',
         cost: readCost(p.cost),
         calc: readCalc(p.calc),
+        photo: photoName(p.photo),
       })
 
       let products = []
@@ -453,6 +474,8 @@
       let stock = null
       /** Produit dont le calculateur est parti, ou null (calcul libre). */
       let calcProduct = null
+      /** Vignettes envoyées par PrintOS 2.20, par nom de photo ; vide avant. */
+      let photos = {}
 
       const money = (cents) => euros.format(cents / 100)
       const duration = (minutes) => {
@@ -511,10 +534,18 @@
             const button = document.createElement('button')
             button.type = 'button'
             const name = document.createElement('span')
+            name.className = 'nom-produit'
             name.textContent = p.name
             if (p.draft) name.append(badge('Brouillon'))
             const price = document.createElement('span')
             price.textContent = p.priceCents === null ? '—' : money(p.priceCents)
+            const thumb = p.photo && photos[p.photo]
+            if (thumb) {
+              const img = document.createElement('img')
+              img.src = thumb
+              img.alt = ''
+              button.append(img)
+            }
             button.append(name, price)
             button.addEventListener('click', () => showProduct(p))
             const li = document.createElement('li')
@@ -527,6 +558,10 @@
       function showProduct(p) {
         current = p
         showOnly('detail')
+        const thumb = p.photo && photos[p.photo]
+        $('photo').hidden = !thumb
+        if (thumb) $('photo').src = thumb
+        else $('photo').removeAttribute('src')
         $('nom').textContent = p.name
         if (p.draft) $('nom').append(badge('Brouillon'))
         const priced = p.priceCents !== null && p.floorCents !== null
@@ -712,12 +747,19 @@
         try {
           const response = await fetch(`https://api.github.com/gists/${gist}`, { headers: { Accept: 'application/vnd.github+json' } })
           if (!response.ok) throw new Error(`GitHub ${response.status}`)
-          const text = (await response.json()).files?.['printos-prix.json']?.content
-          const list = readList(text)
+          const files = (await response.json()).files
+          const list = readList(files?.['printos-prix.json']?.content)
           store.set('liste', JSON.stringify(list))
+          // PrintOS 2.20 : vignettes à part ; un fichier tronqué par GitHub (plus de 1 Mo) garde les dernières reçues.
+          const photosFile = files?.['printos-photos.json']
+          if (photosFile && !photosFile.truncated) {
+            photos = readPhotos(photosFile.content)
+            store.set('photos', JSON.stringify(photos))
+          } else photos = readPhotos(store.get('photos'))
           useList(list)
         } catch {
           try {
+            photos = readPhotos(store.get('photos'))
             if (saved) return useList(readList(saved), 'pas de réseau.')
           } catch {
             // Liste gardée abîmée : on le dit comme s'il n'y en avait pas.
