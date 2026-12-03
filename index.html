@@ -629,10 +629,11 @@
           alert.textContent = 'Prix du filament inconnu : ajoute une bobine PLA dans PrintOS.'
           alert.hidden = false
         } else {
-          const floor = floorPrice(c.totalCents, costs)
+          const suggested = suggestedPrice(c.totalCents, costs)
+          const floor = floorPrice(c.totalCents, costs, suggested)
           rows.push(
             { label: 'Coût', value: money(c.totalCents), total: true },
-            { label: 'Prix conseillé', value: money(suggestedPrice(c.totalCents, costs)) },
+            { label: 'Prix conseillé', value: money(suggested) },
             { label: 'Prix plancher', value: money(floor) },
           )
           if (price !== null) {

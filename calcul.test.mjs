@@ -15,13 +15,16 @@ const reglages = {
   targetMarginPercent: 150,
   floorMinProfitCents: 300,
   floorMinMarginPercent: 30,
+  minPriceCents: 400,
 }
+/** Les réglages d'un PrintOS 2.19 ou plus ancien : sans prix minimum. */
+const { minPriceCents: _sansMinimum, ...reglages219 } = reglages
 
 const cas = [
   // grammes, minutes, [filament, électricité, usure, emballage], coût, conseillé, plancher
   [42, 125, [94, 12, 31, 100], 237, 600, 600],
   [180, 168, [405, 16, 42, 100], 563, 1500, 900],
-  [7.5, 20, [17, 2, 5, 100], 124, 400, 500],
+  [7.5, 20, [17, 2, 5, 100], 124, 400, 400], // PrintOS 2.20 : plancher ramené au prix conseillé (il était à 5 €)
   [600, 691, [1350, 68, 173, 100], 1691, 4300, 2200],
 ]
 
@@ -34,9 +37,28 @@ for (const [grams, minutes, lignes, total, conseille, plancher] of cas) {
     )
     assert.equal(c.totalCents, total)
     assert.equal(suggestedPrice(total, reglages), conseille)
-    assert.equal(floorPrice(total, reglages), plancher)
+    assert.equal(floorPrice(total, reglages, conseille), plancher)
   })
 }
+
+test('PrintOS 2.20 : jamais sous le prix minimum (Pince à sac mini, coût 1,17 €)', () => {
+  assert.equal(suggestedPrice(117, reglages), 400)
+  assert.equal(floorPrice(117, reglages, 400), 400)
+  assert.equal(floorPrice(50, reglages, 1000), 400)
+})
+
+test('PrintOS 2.20 : le plancher ne dépasse jamais le prix', () => {
+  assert.equal(floorPrice(200, reglages, 300), 300)
+  assert.equal(floorPrice(1234, reglages, 4000), 1700)
+})
+
+test('liste d’un PrintOS 2.19 (sans prix minimum) : exactement l’ancienne règle', () => {
+  const anciens = readCosts(reglages219)
+  assert.equal(anciens.minPriceCents, null)
+  assert.equal(suggestedPrice(117, anciens), 300)
+  assert.equal(floorPrice(117, anciens, 300), 500)
+  assert.equal(floorPrice(124, anciens, 400), 500)
+})
 
 test('sans prix du PLA : filament inconnu, coût inconnu', () => {
   const c = cost(42, 125, { ...reglages, filamentCentsPerGram: null })
@@ -76,6 +98,9 @@ test('poids : grammes positifs, virgule ou point', () => {
 
 test('réglages venus du gist : gardés seulement complets', () => {
   assert.deepEqual(readCosts(reglages), reglages)
+  assert.deepEqual(readCosts(reglages219), { ...reglages219, minPriceCents: null })
+  assert.equal(readCosts({ ...reglages, minPriceCents: -1 }), null)
+  assert.equal(readCosts({ ...reglages, minPriceCents: '400' }), null)
   assert.deepEqual(readCosts({ ...reglages, filamentCentsPerGram: null }), { ...reglages, filamentCentsPerGram: null })
   assert.deepEqual(readCosts({ ...reglages, filamentCentsPerGram: 0 }), { ...reglages, filamentCentsPerGram: 0 })
   assert.equal(readCosts({ ...reglages, filamentCentsPerGram: -1 }), null)
