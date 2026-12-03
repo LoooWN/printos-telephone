@@ -20,16 +20,24 @@ export function cost(grams, minutes, c, extraLines = []) {
   return { lines, totalCents }
 }
 
-/** Coût × (1 + marge visée), arrondi à l'euro supérieur, en entiers comme PrintOS. */
+/**
+ * Coût × (1 + marge visée), arrondi à l'euro supérieur, en entiers comme PrintOS ; depuis PrintOS 2.20, jamais sous le
+ * prix minimum (`minPriceCents` null : liste d'un PrintOS plus ancien, ancienne règle).
+ */
 export function suggestedPrice(costCents, c) {
   const scaled = costCents * (100 + c.targetMarginPercent)
-  return (Math.floor(scaled / 10000) + (scaled % 10000 === 0 ? 0 : 1)) * 100
+  const price = (Math.floor(scaled / 10000) + (scaled % 10000 === 0 ? 0 : 1)) * 100
+  return c.minPriceCents == null ? price : Math.max(price, c.minPriceCents)
 }
 
-/** Le plus haut de coût + bénéfice minimum et coût + marge minimum, arrondi à l'euro supérieur. */
-export function floorPrice(costCents, c) {
+/**
+ * Le plus haut de coût + bénéfice minimum et coût + marge minimum, arrondi à l'euro supérieur. Depuis PrintOS 2.20 :
+ * jamais sous le prix minimum ni au-dessus du prix (`adPriceCents`, ici le prix conseillé du calcul).
+ */
+export function floorPrice(costCents, c, adPriceCents) {
   const byMargin = Math.ceil((costCents * (100 + c.floorMinMarginPercent)) / 10000) * 100
-  return Math.max(Math.ceil((costCents + c.floorMinProfitCents) / 100) * 100, byMargin)
+  const floor = Math.max(Math.ceil((costCents + c.floorMinProfitCents) / 100) * 100, byMargin)
+  return c.minPriceCents == null ? floor : Math.min(Math.max(floor, c.minPriceCents), adPriceCents)
 }
 
 /** Bénéfice et marge (bénéfice ÷ coût), comme la carte Prix de la fiche dans PrintOS. */
@@ -92,11 +100,16 @@ export function gramsField(grams) {
 
 const NUMBERS = ['electricityCentsPerKwh', 'printerWatts', 'wearCentsPerHour', 'packagingCents', 'targetMarginPercent', 'floorMinProfitCents', 'floorMinMarginPercent']
 
-/** Réglages venus du gist, gardés seulement complets ; null avant PrintOS 2.16 ou s'ils sont abîmés. Un PLA à 0 € (bobine offerte) compte, comme dans PrintOS. */
+/**
+ * Réglages venus du gist, gardés seulement complets ; null avant PrintOS 2.16 ou s'ils sont abîmés. Un PLA à 0 € (bobine
+ * offerte) compte, comme dans PrintOS. `minPriceCents` (PrintOS 2.20) vaut null quand il manque : ancienne règle.
+ */
 export function readCosts(costs) {
   if (!costs || typeof costs !== 'object') return null
   const filament = costs.filamentCentsPerGram
   if (filament !== null && !(Number.isFinite(filament) && filament >= 0)) return null
   if (!NUMBERS.every((key) => Number.isFinite(costs[key]) && costs[key] >= 0)) return null
-  return Object.fromEntries([['filamentCentsPerGram', filament], ...NUMBERS.map((key) => [key, costs[key]])])
+  const minimum = costs.minPriceCents
+  if (minimum !== undefined && !(Number.isFinite(minimum) && minimum >= 0)) return null
+  return Object.fromEntries([['filamentCentsPerGram', filament], ...NUMBERS.map((key) => [key, costs[key]]), ['minPriceCents', minimum ?? null]])
 }
