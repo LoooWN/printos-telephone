@@ -183,6 +183,13 @@
         font: inherit;
         font-weight: 600;
       }
+      /* PrintOS 2.23 : lien du modèle, en bas de la fiche. */
+      #modele {
+        display: block;
+        margin: 16px 0 0;
+        text-align: center;
+        text-decoration: none;
+      }
       .champ {
         margin-bottom: 12px;
       }
@@ -332,6 +339,7 @@
             <p id="verdict" class="verdict" aria-live="polite"></p>
             <p id="gain" class="gain" aria-live="polite"></p>
           </div>
+          <a id="modele" class="action" target="_blank" rel="noopener noreferrer" hidden></a>
         </section>
         <section id="cout-bloc" aria-labelledby="titre-cout">
           <h3 id="titre-cout">Coût d'un exemplaire</h3>
@@ -397,6 +405,7 @@
       import { parseEuros, verdict } from './verdict.js'
       import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseGrams, readCosts, suggestedPrice } from './calcul.js'
       import { photoName, readPhotos } from './photos.js'
+      import { modelLink } from './modele.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -464,6 +473,7 @@
         cost: readCost(p.cost),
         calc: readCalc(p.calc),
         photo: photoName(p.photo),
+        link: modelLink(p.url),
       })
 
       let products = []
@@ -564,6 +574,11 @@
         else $('photo').removeAttribute('src')
         $('nom').textContent = p.name
         if (p.draft) $('nom').append(badge('Brouillon'))
+        $('modele').hidden = !p.link
+        if (p.link) {
+          $('modele').href = p.link.href
+          $('modele').textContent = p.link.label
+        } else $('modele').removeAttribute('href')
         const priced = p.priceCents !== null && p.floorCents !== null
         $('prix').textContent = p.priceCents === null ? 'pas encore de prix' : money(p.priceCents)
         $('plancher').textContent = p.floorCents === null ? '—' : money(p.floorCents)
