@@ -10,6 +10,8 @@ la dernière liste reçue sur le téléphone.
 
 - `index.html` : la page.
 - `photos.js` : lecture des vignettes (PrintOS 2.20), seulement des images JPEG en base64 sous un nom de photo.
+- `modele.js` : lien du modèle (PrintOS 2.23), bouton « Voir sur MakerWorld ↗ » en bas de la fiche ; seulement une
+  adresse `http` ou `https`, sinon pas de bouton.
 - `verdict.js` : la règle (accepter dès le plancher ; prix affiché déjà sous le plancher : tenir ce prix ; sinon contre-proposer le milieu entre l'offre et le prix affiché,
   arrondi à l'euro supérieur, jamais sous le plancher ni au-dessus du prix).
 - `calcul.js` : le calculateur libre (PrintOS 2.16) — poids et durée tapés à la main → coût, prix conseillé, plancher,
