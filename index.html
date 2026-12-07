@@ -300,6 +300,50 @@
         color: var(--muted);
         font-weight: 400;
       }
+      /* PrintOS 2.25 : modifications faites sur le téléphone. */
+      .lien-modifs {
+        display: block;
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font: inherit;
+        text-align: left;
+      }
+      .principal {
+        background: var(--accent);
+        color: var(--surface);
+      }
+      .note {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--warn-soft);
+        color: var(--warn);
+        font-size: 0.95rem;
+      }
+      .modif {
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+      .modif small {
+        display: block;
+        color: var(--muted);
+      }
+      .modif .ok {
+        color: var(--ok);
+      }
+      .modif .refus {
+        color: var(--warn);
+      }
+      input[type='date'] {
+        min-height: 48px;
+      }
       [hidden] {
         display: none !important;
       }
@@ -313,6 +357,8 @@
       <div id="liste" hidden>
         <button id="ouvrir-calcul" class="action" type="button">Calculer un prix (poids et durée)</button>
         <button id="ouvrir-stock" class="action" type="button">Stock</button>
+        <button id="ouvrir-depense" class="action" type="button" hidden>Ajouter une dépense</button>
+        <button id="ouvrir-modifs" class="lien-modifs" type="button">Modifier depuis le téléphone…</button>
         <input id="recherche" type="search" placeholder="Chercher un produit" aria-label="Chercher un produit" autocomplete="off" />
         <ul id="produits" aria-label="Produits"></ul>
       </div>
@@ -339,6 +385,8 @@
             <p id="verdict" class="verdict" aria-live="polite"></p>
             <p id="gain" class="gain" aria-live="polite"></p>
           </div>
+          <p id="en-attente" class="note" hidden></p>
+          <button id="modifier" class="action" type="button" hidden>Changer le prix, le poids ou la durée</button>
           <a id="modele" class="action" target="_blank" rel="noopener noreferrer" hidden></a>
         </section>
         <section id="cout-bloc" aria-labelledby="titre-cout">
@@ -399,6 +447,87 @@
           <ul id="couleurs" aria-label="Couleurs"></ul>
         </section>
       </div>
+      <div id="modifier-vue" hidden>
+        <button id="retour-modifier" class="back" type="button">← Produit</button>
+        <section aria-labelledby="titre-modifier">
+          <h2 id="titre-modifier">Modifier</h2>
+          <p class="muted">PrintOS l'inscrit au plus 30 secondes après, s'il est ouvert sur le PC ou le Mac.</p>
+          <form id="modifier-form" novalidate>
+            <div class="champ">
+              <label for="nouveau-prix">Prix affiché (€)</label>
+              <div class="saisie">
+                <input id="nouveau-prix" inputmode="decimal" autocomplete="off" aria-describedby="prix-aide" />
+                <button class="plus" type="button" data-for="nouveau-prix" aria-label="Additionner">+</button>
+              </div>
+              <p id="nouveau-prix-somme" class="somme" hidden></p>
+              <p id="prix-aide" class="muted"></p>
+            </div>
+            <div id="poids-champs"></div>
+            <div class="champ">
+              <label for="nouvelle-duree">Durée</label>
+              <div class="saisie">
+                <input id="nouvelle-duree" inputmode="decimal" autocomplete="off" />
+                <button class="plus" type="button" data-for="nouvelle-duree" aria-label="Additionner">+</button>
+              </div>
+              <p id="nouvelle-duree-somme" class="somme" hidden></p>
+            </div>
+            <p id="modifier-erreur" class="alerte" role="alert" hidden></p>
+            <button class="action principal" type="submit">Envoyer à PrintOS</button>
+          </form>
+        </section>
+      </div>
+
+      <div id="depense" hidden>
+        <button id="retour-depense" class="back" type="button">← Tous les produits</button>
+        <section aria-labelledby="titre-depense">
+          <h2 id="titre-depense">Ajouter une dépense</h2>
+          <p class="muted">Une plaque, des buses, l'imprimante… : elle s'ajoute au Bilan de PrintOS (les bobines, elles, s'ajoutent dans le Stock).</p>
+          <form id="depense-form" novalidate>
+            <div class="champ">
+              <label for="depense-nom">Nom</label>
+              <input id="depense-nom" autocomplete="off" maxlength="80" />
+            </div>
+            <div class="champ">
+              <label for="depense-montant">Montant (€)</label>
+              <div class="saisie">
+                <input id="depense-montant" inputmode="decimal" autocomplete="off" />
+                <button class="plus" type="button" data-for="depense-montant" aria-label="Additionner">+</button>
+              </div>
+              <p id="depense-montant-somme" class="somme" hidden></p>
+            </div>
+            <div class="champ">
+              <label for="depense-date">Date d'achat</label>
+              <input id="depense-date" type="date" />
+            </div>
+            <p id="depense-erreur" class="alerte" role="alert" hidden></p>
+            <button class="action principal" type="submit">Envoyer à PrintOS</button>
+          </form>
+        </section>
+      </div>
+
+      <div id="modifs" hidden>
+        <button id="retour-modifs" class="back" type="button">← Tous les produits</button>
+        <section aria-labelledby="titre-modifs">
+          <h2 id="titre-modifs">Modifier depuis le téléphone</h2>
+          <div id="sans-jeton">
+            <p class="muted">
+              Pour changer un prix, le poids ou la durée d'un produit, ou ajouter une dépense : dans PrintOS, Réglages → Téléphone,
+              « Copier le lien pour modifier », puis colle-le ici. Il contient ton jeton : il reste sur ce téléphone.
+            </p>
+            <label for="lien">Lien pour modifier</label>
+            <input id="lien" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <p id="lien-erreur" class="alerte" role="alert" hidden></p>
+            <button id="enregistrer-lien" class="action principal" type="button">Enregistrer</button>
+          </div>
+          <div id="avec-jeton">
+            <p id="jeton-refuse" class="alerte" hidden>Jeton refusé par GitHub : copie à nouveau le lien pour modifier depuis PrintOS et colle-le ici.</p>
+            <ul id="liste-modifs" aria-label="Modifications envoyées"></ul>
+            <p id="aucune-modif" class="muted">Aucune modification envoyée.</p>
+            <button id="effacer-faites" class="action" type="button">Effacer celles qui sont traitées</button>
+            <button id="oublier-jeton" class="back" type="button">Ne plus modifier depuis ce téléphone</button>
+          </div>
+        </section>
+      </div>
     </main>
 
     <script type="module">
@@ -406,6 +535,7 @@
       import { addDurations, addUp, cost, floorPrice, gramsField, margin, parseGrams, readCosts, suggestedPrice } from './calcul.js'
       import { photoName, readPhotos } from './photos.js'
       import { modelLink } from './modele.js'
+      import { editable, expenseAction, factsOf, productActions, QUEUE_FILE, queueContent, queueIds, readAnswers, readLink, readPending, settle } from './demandes.js'
 
       const $ = (id) => document.getElementById(id)
       const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -474,6 +604,11 @@
         calc: readCalc(p.calc),
         photo: photoName(p.photo),
         link: modelLink(p.url),
+        // PrintOS 2.25 : de quoi modifier depuis le téléphone ; absents d'une liste plus ancienne (pas de bouton).
+        id: isText(p.id) ? p.id : undefined,
+        chosenCents: intOrNull(p.chosenCents) ? p.chosenCents : undefined,
+        suggestedCents: intOrNull(p.suggestedCents) ? p.suggestedCents : null,
+        parts: Array.isArray(p.parts) && p.parts.every((part) => part && isText(part.label) && isNum(part.grams) && part.grams > 0) ? p.parts : [],
       })
 
       let products = []
@@ -531,12 +666,13 @@
       }
 
       function showOnly(id) {
-        for (const view of ['liste', 'detail', 'calcul', 'stock']) $(view).hidden = view !== id
+        for (const view of ['liste', 'detail', 'calcul', 'stock', 'modifier-vue', 'depense', 'modifs']) $(view).hidden = view !== id
       }
 
       function showList() {
         current = null
         showOnly('liste')
+        showEditButtons()
         const query = fold($('recherche').value.trim())
         const shown = products.filter((p) => fold(p.name).includes(query))
         $('produits').replaceChildren(
@@ -587,6 +723,7 @@
         $('offre').value = ''
         showVerdict()
         showCost(p)
+        showProductEdits(p)
         if (priced) $('offre').focus()
       }
 
@@ -738,61 +875,437 @@
         )
       }
 
-      function useList(list, note) {
+      // ---------- PrintOS 2.25 : modifications faites sur le téléphone ----------
+
+      /** Jeton GitHub du lien pour modifier ; null sans lui (la page ne fait que lire). */
+      let token = store.get('jeton')
+      let tokenRefused = false
+      let gist = null
+      /** Modifications pas encore traitées par PrintOS : { action, label, sent } ; les traitées : { action, label, answer }. */
+      let pending = readPending(store.get('demandes'))
+      let done = readPending(store.get('faites'))
+      /** ETag du gist lu en dernier : GitHub répond 304, sans rien renvoyer, s'il n'a pas changé. */
+      let etag = null
+      let pollTimer = null
+      /** Un seul échange avec GitHub à la fois. */
+      let chain = Promise.resolve()
+      const serial = (fn) => (chain = chain.then(fn, fn))
+      /** Envoi de la file en cours : une modification pas encore envoyée n'est pas « sans réseau ». */
+      let sending = false
+      const DONE_KEPT = 20
+
+      const eurosField = (cents) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', ','))
+      const dayText = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
+      const todayIso = () => {
+        const d = new Date()
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      }
+      const newId = () => crypto.randomUUID()
+      /** Dans un libellé, une durée ou un montant ne se coupe pas en fin de ligne. */
+      const keep = (text) => text.replace(/ /g, '\u00a0')
+
+      function saveQueue() {
+        done = done.slice(0, DONE_KEPT)
+        store.set('demandes', JSON.stringify(pending))
+        store.set('faites', JSON.stringify(done))
+      }
+
+      function headers(extra = {}) {
+        const h = { Accept: 'application/vnd.github+json', ...extra }
+        if (token && !tokenRefused) h.Authorization = `Bearer ${token}`
+        return h
+      }
+
+      /** Les fichiers du gist ; null si rien n'a changé depuis la dernière lecture (`conditional`). */
+      async function readGist(conditional) {
+        const response = await fetch(`https://api.github.com/gists/${gist}`, {
+          headers: headers(conditional && etag ? { 'If-None-Match': etag } : {}),
+          cache: 'no-store',
+        })
+        if (response.status === 304) return null
+        if ((response.status === 401 || response.status === 403) && token && !tokenRefused && response.headers.get('x-ratelimit-remaining') !== '0') {
+          // Jeton refusé : la liste se lit encore sans lui ; les modifications attendent un nouveau lien.
+          tokenRefused = true
+          return readGist(false)
+        }
+        if (!response.ok) throw new Error(`GitHub ${response.status}`)
+        etag = response.headers.get('ETag')
+        return (await response.json()).files ?? {}
+      }
+
+      /** Écrit la file des modifications en attente dans le gist (la page est seule à l'écrire). */
+      async function writeQueue() {
+        if (!token || tokenRefused) return
+        sending = true
+        refreshEdits()
+        const response = await fetch(`https://api.github.com/gists/${gist}`, {
+          method: 'PATCH',
+          headers: headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ files: { [QUEUE_FILE]: { content: queueContent(pending) } } }),
+          cache: 'no-store',
+        }).finally(() => (sending = false))
+        if (response.status === 401 || response.status === 403) tokenRefused = response.headers.get('x-ratelimit-remaining') !== '0'
+        if (!response.ok) throw new Error(`GitHub ${response.status}`)
+        etag = null
+        for (const item of pending) item.sent = true
+        saveQueue()
+      }
+
+      /** Les réponses arrivées : les modifications traitées sortent de la file, qui est réécrite si elle a changé. */
+      async function exchange(files) {
+        const { waiting, done: answered } = settle(pending, readAnswers(files))
+        pending = waiting
+        done = [...answered, ...done]
+        saveQueue()
+        const remote = queueIds(files[QUEUE_FILE]?.content)
+        if (JSON.stringify(remote) === JSON.stringify(pending.map((item) => item.action.id))) {
+          for (const item of pending) item.sent = true
+          saveQueue()
+        } else if (token) {
+          try {
+            await writeQueue()
+          } catch {
+            // Gardées sur le téléphone : envoyées au prochain tour.
+          }
+        }
+        refreshEdits()
+      }
+
+      /** Tant qu'une modification attend, la page relit le gist toutes les 15 secondes (304 s'il n'a pas changé). */
+      function schedulePoll() {
+        clearTimeout(pollTimer)
+        if (pending.length > 0 && token && gist && document.visibilityState === 'visible') pollTimer = setTimeout(() => void poll(), 15_000)
+      }
+
+      function poll() {
+        return serial(async () => {
+          try {
+            const files = await readGist(true)
+            if (files) {
+              applyFiles(files, true)
+              await exchange(files)
+            } else if (pending.some((item) => !item.sent)) await writeQueue()
+          } catch {
+            // Pas de réseau : nouvel essai au prochain tour.
+          }
+          refreshEdits()
+          schedulePoll()
+        })
+      }
+
+      /** Ajoute des modifications à la file, les envoie, puis attend les réponses. */
+      function send(items) {
+        pending.push(...items.map((item) => ({ ...item, sent: false })))
+        saveQueue()
+        refreshEdits()
+        return serial(async () => {
+          try {
+            await writeQueue()
+          } catch {
+            // Gardées sur le téléphone : envoyées au prochain tour ou à la prochaine ouverture.
+          }
+          refreshEdits()
+          schedulePoll()
+        })
+      }
+
+      /** Ce qui dépend du jeton et de la file, sur la vue affichée. */
+      function refreshEdits() {
+        showEditButtons()
+        if (!$('detail').hidden && current) showProductEdits(current)
+        if (!$('modifs').hidden) showModifs()
+      }
+
+      function showEditButtons() {
+        const canEdit = Boolean(token) && !tokenRefused
+        $('ouvrir-depense').hidden = !canEdit
+        const waiting = pending.length
+        $('ouvrir-modifs').textContent = !token
+          ? 'Modifier depuis le téléphone…'
+          : tokenRefused
+            ? '⚠ Jeton refusé : modifications en pause'
+            : waiting > 0
+              ? `⏳ ${waiting} modification${waiting > 1 ? 's' : ''} en attente de PrintOS`
+              : 'Modifications envoyées à PrintOS'
+      }
+
+      /** Sur la fiche : le bouton « Changer… » et ce qui attend encore PrintOS pour ce produit. */
+      function showProductEdits(p) {
+        $('modifier').hidden = !(token && !tokenRefused && editable(p))
+        const mine = pending.filter((item) => item.action.productId === p.id)
+        $('en-attente').hidden = mine.length === 0
+        $('en-attente').textContent = mine.length === 0 ? '' : `En attente de PrintOS : ${mine.map((item) => item.label).join(' ; ')}`
+      }
+
+      // --- Changer le prix, le poids ou la durée ---
+
+      /** Les cases de poids : une seule, ou une par partie d'un multicolore. */
+      function weightFields(p) {
+        const fields = p.parts.length > 0 ? p.parts.map((part, i) => ({ label: `Poids de ${part.label} (g)`, grams: part.grams, i })) : [{ label: 'Poids (g)', grams: p.grams, i: 0 }]
+        $('poids-champs').replaceChildren(
+          ...fields.map(({ label, grams: g, i }) => {
+            const id = `nouveau-poids-${i}`
+            const field = document.createElement('div')
+            field.className = 'champ'
+            const lab = document.createElement('label')
+            lab.htmlFor = id
+            lab.textContent = label
+            const row = document.createElement('div')
+            row.className = 'saisie'
+            const input = document.createElement('input')
+            input.id = id
+            input.inputMode = 'decimal'
+            input.autocomplete = 'off'
+            input.value = g === null ? '' : gramsField(g)
+            input.addEventListener('input', () => showSum(id, addUp(input.value, parseGrams), grams))
+            const plus = document.createElement('button')
+            plus.className = 'plus'
+            plus.type = 'button'
+            plus.dataset.for = id
+            plus.setAttribute('aria-label', 'Additionner')
+            plus.textContent = '+'
+            wirePlus(plus)
+            row.append(input, plus)
+            const sum = document.createElement('p')
+            sum.id = `${id}-somme`
+            sum.className = 'somme'
+            sum.hidden = true
+            field.append(lab, row, sum)
+            return field
+          }),
+        )
+        return fields.length
+      }
+
+      function showEdit(p) {
+        showOnly('modifier-vue')
+        $('titre-modifier').textContent = `Modifier ${p.name}`
+        $('retour-modifier').textContent = `← ${p.name}`
+        $('nouveau-prix').value = p.chosenCents === null ? '' : eurosField(p.chosenCents)
+        $('prix-aide').textContent =
+          p.suggestedCents === null ? 'Vide : le prix conseillé, dès que le coût sera complet.' : `Vide : le prix conseillé (${money(p.suggestedCents)}).`
+        weightFields(p)
+        $('nouvelle-duree').value = p.minutes === null ? '' : duration(p.minutes)
+        $('modifier-erreur').hidden = true
+        for (const id of ['nouveau-prix', 'nouvelle-duree']) showSum(id, null, money)
+      }
+
+      function editError(text) {
+        $('modifier-erreur').textContent = text
+        $('modifier-erreur').hidden = false
+      }
+
+      function submitEdit(event) {
+        event.preventDefault()
+        const p = current
+        if (!p) return
+        const priceText = $('nouveau-prix').value.trim()
+        const priceCents = priceText === '' ? null : addUp(priceText, parseEuros)
+        if (priceCents !== null && !(priceCents > 0 && priceCents <= 100000)) return editError('Indique un prix, par exemple 12 ou 12,50 (vide : le prix conseillé).')
+        if (priceText !== '' && priceCents === null) return editError('Indique un prix, par exemple 12 ou 12,50 (vide : le prix conseillé).')
+        const before = factsOf(p)
+        const count = p.parts.length > 0 ? p.parts.length : 1
+        const weights = []
+        for (let i = 0; i < count; i++) {
+          const text = $(`nouveau-poids-${i}`).value.trim()
+          const g = text === '' ? null : addUp(text, parseGrams)
+          const known = p.parts.length > 0 || before.grams !== null
+          if ((text === '' && known) || (text !== '' && (g === null || g > 5000))) return editError('Indique chaque poids en grammes, au plus 5 000 g (par exemple 42,5).')
+          weights.push(g)
+        }
+        const durationText = $('nouvelle-duree').value.trim()
+        const minutes = durationText === '' ? null : addDurations(durationText)
+        if ((durationText === '' && before.minutes !== null) || (durationText !== '' && (minutes === null || minutes > 10080))) {
+          return editError('Indique la durée, par exemple 2,8 ou 2 h 48 (au plus 7 jours).')
+        }
+        const facts = p.parts.length > 0 ? { grams: null, minutes, partGrams: weights } : { grams: weights[0], minutes, partGrams: [] }
+        const actions = productActions(p, { priceCents, facts }, newId, new Date().toISOString())
+        if (actions.length === 0) return editError('Rien n’a changé.')
+        const items = actions.map((action) => ({
+          action,
+          label:
+            action.kind === 'prix'
+              ? `prix ${action.cents === null ? 'conseillé' : money(action.cents)}`
+              : `poids ${facts.partGrams.length > 0 ? facts.partGrams.map(grams).join(' + ') : facts.grams === null ? 'inconnu' : grams(facts.grams)}, durée ${facts.minutes === null ? 'inconnue' : keep(duration(facts.minutes))}`,
+          product: p.name,
+        }))
+        void send(items.map(({ action, label, product }) => ({ action, label: `${product} : ${label}` })))
+        showProduct(p)
+      }
+
+      // --- Ajouter une dépense ---
+
+      function showExpense() {
+        showOnly('depense')
+        $('depense-nom').value = ''
+        $('depense-montant').value = ''
+        $('depense-date').value = todayIso()
+        $('depense-erreur').hidden = true
+        showSum('depense-montant', null, money)
+        $('depense-nom').focus()
+      }
+
+      function submitExpense(event) {
+        event.preventDefault()
+        const fail = (text) => {
+          $('depense-erreur').textContent = text
+          $('depense-erreur').hidden = false
+        }
+        const name = $('depense-nom').value.trim()
+        const amountCents = addUp($('depense-montant').value, parseEuros)
+        const spentOn = $('depense-date').value
+        if (name === '') return fail('Indique ce que tu as acheté.')
+        if (amountCents === null || amountCents <= 0 || amountCents > 1000000) return fail('Indique le montant, par exemple 24,99.')
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn)) return fail('Indique la date d’achat.')
+        const action = expenseAction({ name: name.slice(0, 80), amountCents, spentOn }, newId, new Date().toISOString())
+        void send([{ action, label: `Dépense « ${action.name} » : ${money(amountCents)}, le ${dayText(spentOn)}` }])
+        showModifs()
+      }
+
+      // --- Liste des modifications, et le lien pour modifier ---
+
+      function showModifs() {
+        showOnly('modifs')
+        $('sans-jeton').hidden = Boolean(token) && !tokenRefused
+        $('avec-jeton').hidden = !token
+        $('jeton-refuse').hidden = !tokenRefused
+        $('lien-erreur').hidden = true
+        const items = [
+          ...pending.map((item) => ({
+            item,
+            state: item.sent ? 'En attente de PrintOS (il doit être ouvert)' : sending ? 'Envoi…' : 'Pas encore envoyée : pas de réseau, nouvel essai bientôt',
+            cls: '',
+          })),
+          ...done.map((item) => ({ item, state: item.answer.ok ? '✓ Inscrite dans PrintOS' : `Refusée : ${item.answer.text}`, cls: item.answer.ok ? 'ok' : 'refus' })),
+        ]
+        $('aucune-modif').hidden = items.length > 0
+        $('effacer-faites').hidden = done.length === 0
+        $('liste-modifs').replaceChildren(
+          ...items.map(({ item, state, cls }) => {
+            const li = document.createElement('li')
+            li.className = 'modif'
+            li.textContent = item.label
+            const small = document.createElement('small')
+            small.textContent = state
+            if (cls) small.className = cls
+            li.append(small)
+            return li
+          }),
+        )
+      }
+
+      function saveLink() {
+        const { gist: linked, token: pasted } = readLink($('lien').value)
+        if (!pasted) {
+          $('lien-erreur').textContent = 'Ce n’est pas le lien pour modifier : dans PrintOS, Réglages → Téléphone, « Copier le lien pour modifier ».'
+          $('lien-erreur').hidden = false
+          return
+        }
+        if (linked && linked !== gist) {
+          gist = linked
+          store.set('gist', linked)
+        }
+        token = pasted
+        tokenRefused = false
+        store.set('jeton', pasted)
+        $('lien').value = ''
+        showModifs()
+        void poll()
+      }
+
+      function forgetToken() {
+        token = null
+        tokenRefused = false
+        try {
+          localStorage.removeItem('jeton')
+        } catch {
+          // Navigation privée.
+        }
+        showModifs()
+      }
+
+      /** Liste et vignettes reçues ; `quiet` : sans changer la vue (relecture pendant l'attente d'une réponse). */
+      function applyFiles(files, quiet = false) {
+        const list = readList(files?.['printos-prix.json']?.content)
+        store.set('liste', JSON.stringify(list))
+        // PrintOS 2.20 : vignettes à part ; un fichier tronqué par GitHub (plus de 1 Mo) garde les dernières reçues.
+        const photosFile = files?.['printos-photos.json']
+        if (photosFile && !photosFile.truncated) {
+          photos = readPhotos(photosFile.content)
+          store.set('photos', JSON.stringify(photos))
+        } else photos = readPhotos(store.get('photos'))
+        if (!quiet) return useList(list)
+        loadList(list)
+        $('etat').textContent = listNote(list)
+        // La vue affichée suit la nouvelle liste, sans déranger une saisie en cours.
+        if (!$('liste').hidden) showList()
+        else if (!$('detail').hidden && current && $('offre').value === '') {
+          const updated = products.find((p) => (current.id ? p.id === current.id : p.name === current.name))
+          if (updated) showProduct(updated)
+        } else if (!$('stock').hidden) showStock()
+      }
+
+      function loadList(list) {
         costs = readCosts(list.costs)
         stock = list.stock ?? null
         products = list.products.map(readProduct).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+      }
+
+      function listNote(list, note) {
         const date = new Date(list.updatedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-        $('etat').textContent = note
-          ? `Liste du ${date} : ${note}`
-          : `${products.length} produit${products.length > 1 ? 's' : ''}, liste du ${date}.`
+        return note ? `Liste du ${date} : ${note}` : `${products.length} produit${products.length > 1 ? 's' : ''}, liste du ${date}.`
+      }
+
+      function useList(list, note) {
+        loadList(list)
+        $('etat').textContent = listNote(list, note)
         showList()
       }
 
       async function start() {
         // L'adresse du gist arrive après le # (jamais envoyée au serveur de la page) ; seulement des chiffres et des lettres.
-        const fromLink = location.hash.slice(1)
-        if (/^[0-9a-f]+$/i.test(fromLink)) store.set('gist', fromLink)
-        const gist = store.get('gist')
+        // PrintOS 2.25 : « Copier le lien pour modifier » y ajoute le jeton, gardé sur le téléphone puis retiré de l'adresse.
+        const fromLink = readLink(location.hash)
+        if (fromLink.gist) store.set('gist', fromLink.gist)
+        if (fromLink.token) {
+          token = fromLink.token
+          store.set('jeton', token)
+          history.replaceState(null, '', `${location.pathname}${location.search}#${fromLink.gist ?? ''}`)
+        }
+        gist = store.get('gist')
         const saved = store.get('liste')
         if (!gist || !/^[0-9a-f]+$/i.test(gist)) {
           $('etat').textContent = 'Ouvre le lien donné par PrintOS (Réglages → Téléphone).'
           return
         }
         try {
-          const response = await fetch(`https://api.github.com/gists/${gist}`, { headers: { Accept: 'application/vnd.github+json' } })
-          if (!response.ok) throw new Error(`GitHub ${response.status}`)
-          const files = (await response.json()).files
-          const list = readList(files?.['printos-prix.json']?.content)
-          store.set('liste', JSON.stringify(list))
-          // PrintOS 2.20 : vignettes à part ; un fichier tronqué par GitHub (plus de 1 Mo) garde les dernières reçues.
-          const photosFile = files?.['printos-photos.json']
-          if (photosFile && !photosFile.truncated) {
-            photos = readPhotos(photosFile.content)
-            store.set('photos', JSON.stringify(photos))
-          } else photos = readPhotos(store.get('photos'))
-          useList(list)
+          const files = await readGist(false)
+          applyFiles(files)
+          await serial(() => exchange(files))
         } catch {
           try {
             photos = readPhotos(store.get('photos'))
-            if (saved) return useList(readList(saved), 'pas de réseau.')
+            if (saved) useList(readList(saved), 'pas de réseau.')
+            else $('etat').textContent = 'Impossible de lire la liste : vérifie le réseau, puis rouvre la page.'
           } catch {
             // Liste gardée abîmée : on le dit comme s'il n'y en avait pas.
+            $('etat').textContent = 'Impossible de lire la liste : vérifie le réseau, puis rouvre la page.'
           }
-          $('etat').textContent = 'Impossible de lire la liste : vérifie le réseau, puis rouvre la page.'
         }
+        schedulePoll()
       }
 
       // Le clavier des chiffres du téléphone n'a pas de « + » : un bouton l'ajoute, sans fermer le clavier.
-      for (const button of document.querySelectorAll('.plus')) {
-        const input = $(button.dataset.for)
+      function wirePlus(button) {
         button.addEventListener('pointerdown', (e) => e.preventDefault())
         button.addEventListener('click', () => {
+          const input = $(button.dataset.for)
           input.value = `${input.value.trim()}+`
           input.focus()
           input.dispatchEvent(new Event('input'))
         })
       }
+      for (const button of document.querySelectorAll('.plus')) wirePlus(button)
       $('recherche').addEventListener('input', showList)
       $('offre').addEventListener('input', showVerdict)
       $('retour').addEventListener('click', showList)
@@ -802,6 +1315,28 @@
       $('retour-calcul').addEventListener('click', () => (calcProduct ? showProduct(calcProduct) : showList()))
       $('retour-stock').addEventListener('click', showList)
       for (const id of ['poids', 'duree', 'prix-envisage']) $(id).addEventListener('input', showCalcResult)
+      // PrintOS 2.25.
+      $('modifier').addEventListener('click', () => showEdit(current))
+      $('retour-modifier').addEventListener('click', () => showProduct(current))
+      $('modifier-form').addEventListener('submit', submitEdit)
+      $('nouveau-prix').addEventListener('input', () => showSum('nouveau-prix', addUp($('nouveau-prix').value, parseEuros), money))
+      $('nouvelle-duree').addEventListener('input', () => showSum('nouvelle-duree', addDurations($('nouvelle-duree').value), duration))
+      $('ouvrir-depense').addEventListener('click', showExpense)
+      $('retour-depense').addEventListener('click', showList)
+      $('depense-form').addEventListener('submit', submitExpense)
+      $('depense-montant').addEventListener('input', () => showSum('depense-montant', addUp($('depense-montant').value, parseEuros), money))
+      $('ouvrir-modifs').addEventListener('click', showModifs)
+      $('retour-modifs').addEventListener('click', showList)
+      $('enregistrer-lien').addEventListener('click', saveLink)
+      $('oublier-jeton').addEventListener('click', forgetToken)
+      $('effacer-faites').addEventListener('click', () => {
+        done = []
+        saveQueue()
+        showModifs()
+      })
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && pending.length > 0) void poll()
+      })
       start()
     </script>
   </body>

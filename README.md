@@ -12,6 +12,15 @@ la dernière liste reçue sur le téléphone.
 - `photos.js` : lecture des vignettes (PrintOS 2.20), seulement des images JPEG en base64 sous un nom de photo.
 - `modele.js` : lien du modèle (PrintOS 2.23), bouton « Voir sur MakerWorld ↗ » en bas de la fiche ; seulement une
   adresse `http` ou `https`, sinon pas de bouton.
+- `demandes.js` : modifications faites sur le téléphone (PrintOS 2.25) — changer le prix, le poids ou la durée d'un
+  produit, ajouter une dépense. Elles demandent le **lien pour modifier** de PrintOS (Réglages → Téléphone, « Copier le
+  lien pour modifier ») : il porte le jeton GitHub après le `#`, que la page garde sur le téléphone puis retire de
+  l'adresse (ou se colle dans « Modifier depuis le téléphone »). La page écrit sa file dans `printos-demandes.json`,
+  dont elle est la seule à écrire ; PrintOS (PC ou Mac) la lit toutes les 30 secondes, inscrit chaque modification si
+  le produit n'a pas changé entre-temps dans PrintOS, et répond dans `printos-reponses-<ordinateur>.json`. Une
+  modification reste « en attente » jusqu'à sa réponse (« inscrite » ou « refusée », avec la raison), puis sort de
+  la file ; sans réseau, elle reste sur le téléphone et part plus tard. Une liste d'un PrintOS plus ancien ne propose
+  pas de modifier.
 - `verdict.js` : la règle (accepter dès le plancher ; prix affiché déjà sous le plancher : tenir ce prix ; sinon contre-proposer le milieu entre l'offre et le prix affiché,
   arrondi à l'euro supérieur, jamais sous le plancher ni au-dessus du prix).
 - `calcul.js` : le calculateur libre (PrintOS 2.16) — poids et durée tapés à la main → coût, prix conseillé, plancher,
