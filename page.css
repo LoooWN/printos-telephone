@@ -1,0 +1,616 @@
+/* Titres et prix : Zen Maru Gothic (licence SIL OFL, OFL.txt), la police de PrintOS. */
+@font-face {
+  font-family: 'Titres';
+  src: url('titres.woff2') format('woff2');
+  font-weight: 700;
+}
+
+/* Les couleurs de PrintOS (src/renderer/styles/theme.css). */
+:root {
+  --titles: 'Titres', system-ui, sans-serif;
+  --bg: #f7f7f2;
+  --text: #27332a;
+  --surface: #fffefa;
+  --empty: #edf0e5;
+  --border: #dce2d5;
+  --muted: #5e6b60;
+  --accent: #526941;
+  --accent-ink: #fff;
+  --accent-soft: #e0e8d2;
+  --focus: #69844f;
+  --warn: #7f4600;
+  --warn-soft: #fbe9cf;
+  --cost: #8f9c80;
+  --spool-flange: #e6ebdc;
+  --spool-ring: 39 51 42;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151c17;
+    --text: #e9eee4;
+    --surface: #1d2820;
+    --empty: #1c261e;
+    --border: #3c493d;
+    --muted: #b4c0b5;
+    --accent: #b6ce96;
+    --accent-ink: #202d1d;
+    --accent-soft: #35472d;
+    --focus: #c2db9b;
+    --warn: #f3c983;
+    --warn-soft: #43341a;
+    --cost: #6f7f66;
+    --spool-flange: #3a483c;
+    --spool-ring: 233 238 228;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.4 -apple-system, system-ui, sans-serif;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 max(14px, env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+
+h1,
+p,
+ul,
+dl {
+  margin: 0;
+}
+
+h1 {
+  font: 700 32px/1.15 var(--titles);
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+/* L'iPhone centre la date dans sa case. */
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+button,
+summary,
+.bouton {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+section:focus {
+  outline: none;
+}
+
+/* En-tête : il reste en haut pendant que l'écran défile. */
+.tete {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -14px;
+  padding: max(14px, env(safe-area-inset-top)) 14px 10px;
+  background: var(--bg);
+}
+
+.retour {
+  display: block;
+  max-width: 100%;
+  margin-left: -6px;
+  padding: 6px 10px 6px 6px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discret,
+.aide {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.aide {
+  margin-bottom: 16px;
+}
+
+/* Ce qui empêche d'avoir la dernière liste. */
+#etat {
+  margin: 0 -14px;
+  padding: max(10px, env(safe-area-inset-top)) 14px 0;
+  color: var(--warn);
+  font-size: 15px;
+}
+
+#etat:empty {
+  display: none;
+}
+
+/* ---------- Produits ---------- */
+
+#recherche {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  appearance: none;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 9px;
+}
+
+.photos button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  outline: 1px solid rgb(var(--spool-ring) / 9%);
+  outline-offset: -1px;
+  background: var(--empty);
+}
+
+.photos button:active .photo {
+  opacity: 0.75;
+}
+
+.photos .prix {
+  display: block;
+  margin-top: 6px;
+  font: 700 16px/1.25 var(--titles);
+}
+
+.photos .nom {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.photos .brouillon {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pied {
+  margin-top: 28px;
+}
+
+/* ---------- Fiche ---------- */
+
+.objet {
+  display: grid;
+  grid-template-columns: 138px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.objet h1 {
+  font: 600 17px/1.25 -apple-system, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.grand-prix {
+  margin-top: 8px;
+  font: 700 38px/1.1 var(--titles);
+}
+
+#faits {
+  margin: 12px 0 16px;
+}
+
+.verdict {
+  font: 700 25px/1.2 var(--titles);
+}
+
+.verdict.contre {
+  color: var(--warn);
+}
+
+/* La règle de prix : coût puis gain, un trait au plancher. */
+.regle {
+  position: relative;
+  margin: 38px 0 12px;
+}
+
+.regle .piste {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--accent-soft);
+}
+
+.regle i {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+.regle .cout {
+  width: var(--cost-part);
+  background: var(--cost);
+}
+
+.regle .gain {
+  left: calc(var(--cost-part) + 2px);
+  width: max(var(--gain-part) - 2px, 0%);
+  background: var(--accent);
+}
+
+.regle .perte {
+  left: calc(var(--cost-part) - var(--loss-part));
+  width: var(--loss-part);
+  background: var(--warn);
+}
+
+.regle .gain,
+.regle .perte {
+  transition:
+    left 0.25s ease-out,
+    width 0.25s ease-out;
+}
+
+.regle .seuil {
+  inset: -7px auto -7px var(--floor-part);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+
+/* Le nom du plancher suit son trait sans sortir de la barre. */
+.regle .seuil-nom {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: var(--floor-part);
+  translate: calc(-1 * var(--floor-part)) 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.parts span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+
+.parts .cout {
+  --tint: var(--cost);
+}
+
+.parts .gain {
+  --tint: var(--accent);
+}
+
+.parts .perte {
+  --tint: var(--warn);
+}
+
+summary {
+  padding: 12px 0;
+}
+
+/* ---------- Cases, boutons, messages ---------- */
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.saisie {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.saisie input {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+}
+
+.saisie .plus {
+  flex: none;
+  width: 54px;
+  border: 1px solid var(--focus);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font-size: 24px;
+}
+
+.somme,
+.saisie + .aide {
+  margin: -8px 0 14px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.somme + .aide {
+  margin-top: -8px;
+}
+
+.bouton {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 13px;
+  border: 1px solid var(--focus);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.bouton.fort {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.bouton:active,
+.plus:active {
+  opacity: 0.7;
+}
+
+.lien {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+}
+
+.avis,
+.alerte,
+.suivi li {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 16px;
+}
+
+/* Dans l'en-tête : il se voit même au milieu de la liste. */
+.avis {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  border: 0;
+  text-align: left;
+}
+
+.alerte,
+.avis.attention,
+.suivi .attente,
+.suivi .refus {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.suivi strong,
+.suivi span {
+  display: block;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+
+dt,
+dd {
+  margin: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+dt {
+  padding-right: 12px;
+}
+
+dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+dt small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+dl .total {
+  font-weight: 650;
+}
+
+#changer-form {
+  padding-top: 8px;
+}
+
+/* ---------- Stock ---------- */
+
+.bobines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 8px;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.bobines li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+.bobines .reste {
+  font: 700 17px/1.2 var(--titles);
+}
+
+.bobines small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.bobines .bas {
+  color: var(--warn);
+}
+
+.spool {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 5px;
+}
+
+.spool .flange {
+  fill: var(--spool-flange);
+}
+
+.spool .filament {
+  stroke: rgb(var(--spool-ring) / 30%);
+  stroke-width: 0.7;
+}
+
+.spool .turn {
+  fill: none;
+  stroke: rgb(var(--spool-ring) / 15%);
+  stroke-width: 0.6;
+}
+
+.spool .hub {
+  fill: var(--bg);
+}
+
+/* ---------- Onglets ---------- */
+
+.onglets {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: grid;
+  grid-auto-columns: minmax(0, 140px);
+  grid-auto-flow: column;
+  justify-content: center;
+  padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.onglets button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.onglets svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.onglets [aria-current] {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .regle i {
+    transition: none !important;
+  }
+}

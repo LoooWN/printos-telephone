@@ -1,7 +1,7 @@
-// Vérification des modifications faites sur le téléphone (PrintOS 2.25) : node --test
+// Vérification des modifications faites sur le téléphone (PrintOS 2.26) : node --test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { editable, expenseAction, factsOf, isResultsFile, productActions, queueContent, queueIds, readAnswers, readLink, readPending, settle } from './demandes.js'
+import { editable, expenseAction, factsOf, isResultsFile, planned, productActions, queueContent, queueIds, readAnswers, readLink, readPending, settle } from './demandes.js'
 
 const TOKEN = 'github_pat_11ABCDEFG0123456789_abcdefghij'
 const at = '2026-12-07T10:00:00.000Z'
@@ -22,7 +22,7 @@ test('lien de PrintOS : le gist, et le jeton du lien pour modifier ; collé en e
   assert.deepEqual(readLink(''), { gist: null, token: null })
 })
 
-test('seul un produit envoyé par PrintOS 2.25 se modifie', () => {
+test('seul un produit envoyé par PrintOS 2.26 se modifie', () => {
   assert.equal(editable(vase), true)
   assert.equal(editable({ name: 'Ancien', priceCents: 1500 }), false)
 })
@@ -43,6 +43,18 @@ test('une modification par changement, avec ce que voyait le téléphone', () =>
   assert.deepEqual(productActions(multi, { priceCents: null, facts: { grams: null, minutes: 210, partGrams: [31, 17.5] } }, ids(), at), [
     { id: 'id-1', at, kind: 'poids-duree', productId: 'm1', before: { grams: null, minutes: 200, partGrams: [30, 17.5] }, after: { grams: null, minutes: 210, partGrams: [31, 17.5] } },
   ])
+})
+
+test('ce que le produit aura une fois les modifications en attente inscrites : le formulaire repart de là', () => {
+  assert.deepEqual(planned(vase, []), { priceCents: 1500, facts: factsOf(vase) })
+  const facts = { grams: 45, minutes: 130, partGrams: [] }
+  const pending = [
+    ...productActions(vase, { priceCents: 1800, facts }, ids(), at),
+    { kind: 'prix', productId: 'autre', beforeCents: 100, cents: 200 },
+    expenseAction({ name: 'Buses', amountCents: 900, spentOn: '2026-12-06' }, ids(), at),
+  ].map((action) => ({ action }))
+  assert.deepEqual(planned(vase, pending), { priceCents: 1800, facts })
+  assert.deepEqual(planned({ ...vase, chosenCents: null }, []), { priceCents: null, facts: factsOf(vase) })
 })
 
 test('une dépense', () => {

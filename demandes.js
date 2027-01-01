@@ -1,4 +1,4 @@
-// Modifications faites sur le téléphone (PrintOS 2.25) : changer un prix, le poids ou la durée d'un produit, ajouter une
+// Modifications faites sur le téléphone (PrintOS 2.26) : changer un prix, le poids ou la durée d'un produit, ajouter une
 // dépense. La page les écrit dans un fichier du gist, `printos-demandes.json`, dont elle est la seule à écrire ;
 // PrintOS (PC ou Mac) les lit toutes les 30 secondes, les inscrit, et répond dans son propre fichier
 // `printos-reponses-<ordinateur>.json`. Une modification reste « en attente » jusqu'à sa réponse.
@@ -34,7 +34,7 @@ export function readLink(text) {
   return { gist: GIST.test(first) ? first : null, token }
 }
 
-/** Un produit modifiable depuis le téléphone : venu d'un PrintOS 2.25 (identifiant, prix choisi, parties). */
+/** Un produit modifiable depuis le téléphone : venu d'un PrintOS 2.26 (identifiant, prix choisi, parties). */
 export const editable = (p) => typeof p.id === 'string' && p.chosenCents !== undefined
 
 /** Poids et durée tels que PrintOS les a : un multicolore n'a pas de poids propre, seulement celui de ses parties. */
@@ -52,6 +52,17 @@ export function productActions(p, { priceCents, facts }, newId, at) {
   const before = factsOf(p)
   if (!same(before, facts)) actions.push({ id: newId(), at, kind: 'poids-duree', productId: p.id, before, after: facts })
   return actions
+}
+
+/** Ce que le produit aura une fois inscrites les modifications qui attendent encore : le formulaire repart de là. */
+export function planned(p, pending) {
+  const after = { priceCents: p.chosenCents, facts: factsOf(p) }
+  for (const { action } of pending) {
+    if (action.productId !== p.id) continue
+    if (action.kind === 'prix') after.priceCents = action.cents
+    else if (action.kind === 'poids-duree') after.facts = action.after
+  }
+  return after
 }
 
 /** Une dépense (nom, montant en centimes, date AAAA-MM-JJ). */
